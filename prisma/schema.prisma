@@ -1,0 +1,49 @@
+// ============================================================
+// prisma/schema.prisma
+// Schéma de la base de données
+// ============================================================
+// Pour appliquer : npx prisma db push
+// Pour régénérer le client : npx prisma generate
+// Pour voir la DB en visuel : npx prisma studio
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---- Table User ----
+// Gérée par la Personne 1 (Google Auth)
+// Tu en as besoin pour la clé étrangère dans GeneratedDocument
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String?
+  image     String?  // Photo de profil Google
+  role      String   @default("member") // "admin", "manager", "member"
+  createdAt DateTime @default(now())
+
+  // Relation : un User peut avoir plusieurs documents générés
+  documents GeneratedDocument[]
+}
+
+// ---- Table GeneratedDocument ----
+// C'EST TON MODÈLE PRINCIPAL.
+// Chaque ligne = un document généré par un utilisateur.
+model GeneratedDocument {
+  id           Int      @id @default(autoincrement())
+  title        String              // Ex: "Facture - ACME - 27/03/2026"
+  googleDocId  String   @unique    // ID du fichier Google Docs
+  googleDocUrl String              // Lien Drive partageable
+  documentType String              // "facture", "contrat", "attestation", etc.
+  formData     String              // JSON stringifié des données du formulaire
+  createdAt    DateTime @default(now())
+
+  // Clé étrangère vers User
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id])
+}
